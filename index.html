@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لعبة العائلة بالفيديو</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 16px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 1.3rem; color: #fbbf24; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #334155;
+      color: #fff;
+    }
+    button.primary { background: #10b981; color: #052e16; }
+    button.gold { background: #f59e0b; color: #111827; }
+    .video-box {
+      position: relative;
+      background: #020617;
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 300px;
+      width: 100%;
+    }
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 700px) {
+      .video-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .video-box.remote {
+      border-color: #38bdf8;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .tag {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(2, 6, 23, 0.8);
+      color: #fde68a;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .question {
+      text-align: center;
+      font-size: 1.2rem;
+      font-weight: 800;
+      padding: 18px 10px;
+      line-height: 1.6;
+    }
+    .votes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .vote-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+    }
+    .count {
+      background: #f59e0b;
+      color: #111827;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .winner {
+      margin-top: 12px;
+      text-align: center;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px;
+      font-weight: 800;
+    }
+    .vote-btn.selected {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.18);
+    }
+    .round-summary {
+      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid #f59e0b;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+    .round-summary h2 {
+      margin: 0 0 8px;
+      color: #fbbf24;
+      font-size: 1.25rem;
+    }
+    .standings {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .standing-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: radial-gradient(circle at top, #1e293b, #020617 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .intro-card {
+      width: 100%;
+      max-width: 460px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid #f59e0b;
+      border-radius: 24px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .intro-emoji { font-size: 3.2rem; margin-bottom: 12px; }
+    .intro-title { margin: 0 0 8px; font-size: 1.7rem; font-weight: 900; color: #fbbf24; }
+    .intro-credit {
+      display: inline-block;
+      margin: 6px 0 20px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .intro-desc { margin: 0 0 22px; color: #cbd5e1; font-size: 0.95rem; line-height: 1.7; }
+    .intro-btn { width: 100%; padding: 13px 18px; font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+  <div id="introOverlay" class="intro-overlay" role="dialog" aria-modal="true" aria-label="واجهة البداية">
+    <div class="intro-card">
+      <div class="intro-emoji">👨‍👩‍👧‍👦</div>
+      <h2 class="intro-title">لعبة العائلة بالفيديو</h2>
+      <div class="intro-credit">صممت بواسطة امير ناعسة</div>
+      <p class="intro-desc">
+        جولات من 20 سؤالاً عائلياً، تصويت لمرة واحدة في كل سؤال، ومعرفة الأكثر حصولاً على الأصوات في نهاية الجولة.
+      </p>
+      <button id="btnEnterGame" class="primary intro-btn" type="button">🚀 ابدأ اللعبة</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="panel row">
+      <h1>👨‍👩‍👧‍👦 لعبة العائلة بالفيديو</h1>
+      <div class="controls">
+        <input id="roomName" type="text" value="family-room" dir="ltr" />
+        <button id="btnCam" class="primary" type="button">📹 تشغيل الكاميرا والصوت</button>
+        <button id="btnMute" type="button">🔇 كتم صوتي</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div id="videoGrid" class="video-grid">
+        <div class="video-box" data-slot="0">
+          <video id="myVideo" autoplay playsinline muted></video>
+          <div class="tag">أنت</div>
+        </div>
+        <div class="video-box remote" data-slot="1">
+          <div class="tag">بابا (بانتظار الانضمام)</div>
+        </div>
+        <div class="video-box remote" data-slot="2">
+          <div class="tag">ماما (بانتظار الانضمام)</div>
+        </div>
+        <div class="video-box remote" data-slot="3">
+          <div class="tag">راما (بانتظار الانضمام)</div>
+        </div>
+        <div class="video-box remote" data-slot="4">
+          <div class="tag">هبه (بانتظار الانضمام)</div>
+        </div>
+        <div class="video-box remote" data-slot="5">
+          <div class="tag">روان (بانتظار الانضمام)</div>
+        </div>
+      </div>
+      <div id="status" class="status">الأسئلة والتصويت جاهزان فوراً. اضغط "تشغيل الكاميرا والصوت" للانضمام بالفيديو.</div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>
+          الجولة <span id="roundNum">1</span> — سؤال <span id="qNum">1</span> / 20
+        </strong>
+        <div class="controls">
+          <button id="btnNextQ" class="gold" type="button">➡️ السؤال التالي</button>
+          <button id="btnReset" type="button">🔄 إعادة الجولة</button>
+          <button id="btnWinner" type="button">🏆 النتيجة الحالية</button>
+        </div>
+      </div>
+      <div id="questionText" class="question"></div>
+      <div id="voteHint" class="status" style="margin-top:0;margin-bottom:10px;text-align:center;">
+        اختر شخصاً واحداً للتصويت له في هذا السؤال (مرة واحدة).
+      </div>
+      <div id="votesGrid" class="votes"></div>
+      <div id="winnerBox" class="winner" style="display:none;"></div>
+
+      <div id="roundSummary" class="round-summary" style="display:none;">
+        <h2>🏁 انتهت الجولة <span id="summaryRoundNum">1</span>!</h2>
+        <div id="championText" style="font-size:1.1rem;font-weight:900;color:#fde68a;"></div>
+        <div id="standingsGrid" class="standings"></div>
+        <button id="btnStartNextRound" class="primary" type="button">
+          🚀 ابدأ جولة جديدة (20 سؤالاً مختلفاً)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MEMBERS = ["بابا", "ماما", "راما", "هبه", "امير", "روان"];
+      const QUESTIONS_POOL = [
+        "مين أكتر واحد بالعيلة يضحك قبل ما يكمّل النكتة؟",
+        "مين أكتر واحد يضيّع جواله وهو ماسكه بإيده؟",
+        "مين أكتر واحد يطلب أكل وبعدين يقول ما إلي نفس؟",
+        "مين أكتر واحد يتأخر على الطلعات العائلية؟",
+        "مين أكتر واحد يصدّق المقالب بسرعة؟",
+        "مين أكتر واحد يمسك الموبايل طول القعدة؟",
+        "مين أكتر واحد لو صار مقلب رح يفضح حاله؟",
+        "مين أكتر واحد أحسن طبّاخ أو ذوّاق بالعيلة؟",
+        "مين أكتر واحد ينام وأول ما يصحى يسأل شو الساعة؟",
+        "مين أكتر واحد يزعل بسرعة بس يرضى بكلمة حلوة؟",
+        "مين أكتر واحد يحكي قصص طويلة بلا نهاية؟",
+        "مين أكتر واحد يختفي وقت الجلي أو الترتيب؟",
+        "مين أكتر واحد يغيّر رأيه في آخر لحظة؟",
+        "مين أكتر واحد يشرب قهوة أو شاي أكتر من المي؟",
+        "مين أكتر واحد مستعد يسافر بدون تخطيط؟",
+        "مين أكتر واحد صوته أعلى شي وقت الحماس؟",
+        "مين أكتر واحد يقرأ الرسائل وما يرد فوراً؟",
+        "مين أكتر واحد يحتفظ بأغراض قديمة مالها داعي؟",
+        "مين أكتر واحد ينسى شو كان بدو يحكي؟",
+        "مين أكتر واحد يطلع أحلى صورة بدون ما يستعد؟",
+        "مين أكتر واحد ممكن يشتري شي ما يحتاجه بس عشان عليه خصم؟",
+        "مين أكتر واحد يغني بصوت عالي بالبيت؟",
+        "مين أكتر واحد يضيع مفاتيحه أو نظارته؟",
+        "مين أكتر واحد يبدأ فيلم وينام بعد 10 دقائق؟",
+        "مين أكتر واحد يعطي نصائح وهو ما يطبقها؟",
+        "مين أكتر واحد يحب الترتيب والنظافة أكتر شي؟",
+        "مين أكتر واحد يرد على الرسائل بصوتيات طويلة؟",
+        "مين أكتر واحد يطلب من الكل يصوروه 20 مرة؟",
+        "مين أكتر واحد يتذكر تفاصيل مواقف من سنين؟",
+        "مين أكتر واحد يلاقي أعذار جاهزة لكل شي؟",
+        "مين أكتر واحد يشجع فريقه بحماس جنوني؟",
+        "مين أكتر واحد يفتح باب الثلاجة ويسكرها بدون شي؟",
+        "مين أكتر واحد يستحي يطلب حقه في المطعم؟",
+        "مين أكتر واحد يخطط لرحلة وما تطلع؟",
+        "مين أكتر واحد يكتب لائحة أغراض وينساها بالبيت؟",
+        "مين أكتر واحد يضحك على نفسه أول ما يغلط؟",
+        "مين أكتر واحد يمسك الريموت وما يغير القناة؟",
+        "مين أكتر واحد يحب المفاجآت؟",
+        "مين أكتر واحد يتأثر بسرعة بالأفلام؟",
+        "مين أكتر واحد يجمع العيلة على فكرة مجنونة؟"
+      ];
+
+      const ROUND_SIZE = 20;
+      let roundNum = 1;
+      let usedIndices = new Set();
+      let roundQuestions = [];
+      let counts = new Array(MEMBERS.length).fill(0);
+      let qIdx = 0;
+      let votedForIndex = null; // تصويت واحد فقط لكل سؤال
+      let stream = null;
+      let muted = false;
+      let peer = null;
+      let activeCalls = new Map();
+      let dataConns = [];
+      let peersList = [];
+
+      const myVideo = document.getElementById("myVideo");
+      const videoGrid = document.getElementById("videoGrid");
+      const statusEl = document.getElementById("status");
+      const roundNumEl = document.getElementById("roundNum");
+      const qNumEl = document.getElementById("qNum");
+      const qTextEl = document.getElementById("questionText");
+      const voteHintEl = document.getElementById("voteHint");
+      const votesGrid = document.getElementById("votesGrid");
+      const winnerBox = document.getElementById("winnerBox");
+      const roundSummary = document.getElementById("roundSummary");
+      const summaryRoundNum = document.getElementById("summaryRoundNum");
+      const championText = document.getElementById("championText");
+      const standingsGrid = document.getElementById("standingsGrid");
+      const btnNextQ = document.getElementById("btnNextQ");
+
+      function buildNewRoundQuestions() {
+        // اختيار 20 سؤالاً مختلفاً قدر الإمكان عن الجولات السابقة
+        let available = QUESTIONS_POOL.map((_, i) => i).filter(i => !usedIndices.has(i));
+        if (available.length < ROUND_SIZE) {
+          usedIndices.clear();
+          available = QUESTIONS_POOL.map((_, i) => i);
+        }
+        // خلط الأسئلة المتاحة
+        for (let i = available.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [available[i], available[j]] = [available[j], available[i]];
+        }
+        const picked = available.slice(0, ROUND_SIZE);
+        picked.forEach(i => usedIndices.add(i));
+        roundQuestions = picked.map(i => QUESTIONS_POOL[i]);
+      }
+
+      function startRound(nextRoundNumber) {
+        roundNum = nextRoundNumber;
+        counts = new Array(MEMBERS.length).fill(0);
+        qIdx = 0;
+        votedForIndex = null;
+        buildNewRoundQuestions();
+        roundSummary.style.display = "none";
+        winnerBox.style.display = "none";
+        btnNextQ.disabled = false;
+        renderQuestion();
+        renderVotes();
+      }
+
+      function renderQuestion() {
+        roundNumEl.textContent = roundNum;
+        qNumEl.textContent = qIdx + 1;
+        qTextEl.textContent = roundQuestions[qIdx] || "";
+        winnerBox.style.display = "none";
+        voteHintEl.textContent = votedForIndex === null
+          ? "اختر شخصاً واحداً للتصويت له في هذا السؤال (مرة واحدة)."
+          : `تم تسجيل تصويتك لهذا السؤال لصالح: ${MEMBERS[votedForIndex]}`;
+      }
+
+      function renderVotes() {
+        votesGrid.innerHTML = "";
+        MEMBERS.forEach((name, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isSelected = votedForIndex === i;
+          btn.className = "vote-btn" + (isSelected ? " selected" : "");
+          btn.disabled = votedForIndex !== null && !isSelected;
+          btn.innerHTML = `<span>${name}${isSelected ? " ✓" : ""}</span><span class="count">${counts[i]}</span>`;
+          btn.addEventListener("click", () => {
+            if (votedForIndex !== null) return;
+            votedForIndex = i;
+            counts[i] += 1;
+            winnerBox.style.display = "none";
+            renderQuestion();
+            renderVotes();
+          });
+          votesGrid.appendChild(btn);
+        });
+      }
+
+      function showRoundSummary() {
+        const max = Math.max(...counts);
+        const top = MEMBERS.filter((_, i) => counts[i] === max);
+        summaryRoundNum.textContent = roundNum;
+        championText.textContent = max > 0
+          ? `🏆 الأكثر حصولاً على الأصوات (${max}): ${top.join(" و ")}`
+          : "لم يتم تسجيل أصوات في هذه الجولة.";
+
+        standingsGrid.innerHTML = MEMBERS.map((name, i) => `
+          <div class="standing-item">
+            <strong>${name}</strong>
+            <span>${counts[i]}</span>
+          </div>
+        `).join("");
+
+        roundSummary.style.display = "block";
+        btnNextQ.disabled = true;
+      }
+
+      function attachRemoteVideo(peerId, remoteStream) {
+        let box = document.getElementById("box-" + peerId);
+        if (!box) {
+          const emptySlot = videoGrid.querySelector(".video-box.remote:not([data-occupied='1'])");
+          if (emptySlot) {
+            box = emptySlot;
+            box.id = "box-" + peerId;
+            box.dataset.occupied = "1";
+            const vid = document.createElement("video");
+            vid.autoplay = true;
+            vid.playsinline = true;
+            box.prepend(vid);
+            const tag = box.querySelector(".tag");
+            if (tag) {
+              tag.style.color = "#7dd3fc";
+              tag.textContent = "متصل الآن";
+            }
+          } else {
+            const remoteCount = videoGrid.querySelectorAll(".video-box.remote[data-occupied='1']").length;
+            if (remoteCount >= 5) return;
+            box = document.createElement("div");
+            box.id = "box-" + peerId;
+            box.className = "video-box remote";
+            box.dataset.occupied = "1";
+            const vid = document.createElement("video");
+            vid.autoplay = true;
+            vid.playsinline = true;
+            const tag = document.createElement("div");
+            tag.className = "tag";
+            tag.style.color = "#7dd3fc";
+            tag.textContent = "فرد من العائلة";
+            box.appendChild(vid);
+            box.appendChild(tag);
+            videoGrid.appendChild(box);
+          }
+        }
+        const vid = box.querySelector("video");
+        if (vid && vid.srcObject !== remoteStream) {
+          vid.srcObject = remoteStream;
+          vid.muted = false;
+          vid.play().catch(() => {
+            vid.muted = true;
+            vid.play().catch(() => {});
+          });
+        }
+      }
+
+      function removeRemoteVideo(peerId) {
+        const box = document.getElementById("box-" + peerId);
+        if (box) {
+          box.querySelector("video")?.remove();
+          box.removeAttribute("data-occupied");
+          box.removeAttribute("id");
+          const tag = box.querySelector(".tag");
+          if (tag) tag.textContent = "بانتظار الانضمام";
+        }
+        activeCalls.delete(peerId);
+      }
+
+      function loadPeerJs() {
+        if (typeof window.Peer !== "undefined") return Promise.resolve(true);
+        return new Promise((resolve) => {
+          const s = document.createElement("script");
+          s.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+          s.async = true;
+          s.onload = () => resolve(typeof window.Peer !== "undefined");
+          s.onerror = () => resolve(false);
+          document.head.appendChild(s);
+        });
+      }
+
+      function broadcastGameState() {
+        const payload = { type: "game-sync", roundNum, qIdx, counts };
+        dataConns.forEach((conn) => {
+          if (conn && conn.open) {
+            try { conn.send(payload); } catch (_) {}
+          }
+        });
+      }
+
+      function handleData(data) {
+        if (!data || data.type !== "game-sync") return;
+        if (typeof data.roundNum === "number") roundNum = data.roundNum;
+        if (typeof data.qIdx === "number" && roundQuestions[data.qIdx]) qIdx = data.qIdx;
+        if (Array.isArray(data.counts) && data.counts.length === MEMBERS.length) {
+          counts = data.counts.map(n => Number(n) || 0);
+        }
+        renderQuestion();
+        renderVotes();
+      }
+
+      function setupPeerConnection(conn) {
+        dataConns.push(conn);
+        conn.on("open", () => {
+          if (peer && peer.id) {
+            conn.send({ type: "peer-announce", peerId: peer.id });
+          }
+          broadcastGameState();
+        });
+        conn.on("data", (data) => {
+          if (data && data.type === "peer-announce" && data.peerId && data.peerId !== peer.id) {
+            callPeer(data.peerId);
+          } else {
+            handleData(data);
+          }
+        });
+      }
+
+      function callPeer(targetPeerId) {
+        if (!peer || !stream || targetPeerId === peer.id || activeCalls.has(targetPeerId)) return;
+        const call = peer.call(targetPeerId, stream);
+        if (!call) return;
+        activeCalls.set(targetPeerId, call);
+        call.on("stream", (remoteStream) => attachRemoteVideo(targetPeerId, remoteStream));
+        call.on("close", () => removeRemoteVideo(targetPeerId));
+        call.on("error", () => removeRemoteVideo(targetPeerId));
+      }
+
+      async function connectRoomMesh(room) {
+        const ok = await loadPeerJs();
+        if (!ok) {
+          statusEl.textContent = "الكاميرا المحلية تعمل، لكن تعذر تحميل خدمة الاتصال بالفيديو بين الأجهزة.";
+          return;
+        }
+        if (peer) {
+          try { peer.destroy(); } catch (_) {}
+        }
+        activeCalls.clear();
+        dataConns = [];
+
+        const myPeerId = `${room}-p-${Math.random().toString(36).slice(2, 8)}`;
+        peer = new window.Peer(myPeerId, {
+          config: {
+            iceServers: [
+              { urls: "stun:stun.l.google.com:19302" },
+              { urls: "stun:stun1.l.google.com:19302" }
+            ]
+          }
+        });
+
+        peer.on("open", (id) => {
+          statusEl.textContent = `متصل بالغرفة (${room}) — بانتظار انضمام باقي العائلة بنفس اسم الغرفة.`;
+          const lobbyId = `${room}-lobby`;
+          if (id !== lobbyId) {
+            const lobbyPeer = new window.Peer(lobbyId);
+            lobbyPeer.on("open", () => {
+              lobbyPeer.on("connection", (conn) => {
+                conn.on("data", (msg) => {
+                  if (msg && msg.type === "join-room" && msg.peerId) {
+                    if (!peersList.includes(msg.peerId)) peersList.push(msg.peerId);
+                    conn.send({ type: "peers-list", peers: peersList });
+                    peersList.forEach(pId => {
+                      if (pId !== msg.peerId) {
+                        const notify = peer.connect(pId);
+                        notify.on("open", () => notify.send({ type: "peer-announce", peerId: msg.peerId }));
+                      }
+                    });
+                  }
+                });
+              });
+            });
+            lobbyPeer.on("error", () => {
+              const regConn = peer.connect(lobbyId);
+              regConn.on("open", () => regConn.send({ type: "join-room", peerId: id }));
+              regConn.on("data", (msg) => {
+                if (msg && msg.type === "peers-list" && Array.isArray(msg.peers)) {
+                  msg.peers.forEach(pId => callPeer(pId));
+                }
+              });
+            });
+          }
+        });
+
+        peer.on("call", (call) => {
+          call.answer(stream);
+          activeCalls.set(call.peer, call);
+          call.on("stream", (remoteStream) => attachRemoteVideo(call.peer, remoteStream));
+          call.on("close", () => removeRemoteVideo(call.peer));
+        });
+
+        peer.on("connection", (conn) => setupPeerConnection(conn));
+      }
+
+      document.getElementById("btnCam").addEventListener("click", async () => {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            statusEl.textContent = "المتصفح لا يدعم الكاميرا هنا (يلزم HTTPS).";
+            return;
+          }
+          const room = (document.getElementById("roomName").value || "family-room").trim().replace(/[^a-zA-Z0-9_-]/g, "-") || "family-room";
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          myVideo.srcObject = stream;
+          statusEl.textContent = "تم تشغيل الكاميرا والصوت، جاري الاتصال بالغرفة: " + room;
+          await connectRoomMesh(room);
+        } catch (err) {
+          statusEl.textContent = "تعذر فتح الكاميرا: " + (err && err.message ? err.message : "تحقق من الإذن");
+        }
+      });
+
+      document.getElementById("btnMute").addEventListener("click", (e) => {
+        if (!stream) return;
+        muted = !muted;
+        stream.getAudioTracks().forEach(t => { t.enabled = !muted; });
+        e.currentTarget.textContent = muted ? "🔊 فك الكتم" : "🔇 كتم صوتي";
+      });
+
+      btnNextQ.addEventListener("click", () => {
+        if (qIdx < ROUND_SIZE - 1) {
+          qIdx += 1;
+          votedForIndex = null;
+          renderQuestion();
+          renderVotes();
+          broadcastGameState();
+        } else {
+          showRoundSummary();
+          broadcastGameState();
+        }
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        startRound(roundNum);
+        broadcastGameState();
+      });
+
+      document.getElementById("btnWinner").addEventListener("click", () => {
+        const max = Math.max(...counts);
+        if (max <= 0) {
+          winnerBox.textContent = "صوّتوا أولاً حتى تظهر النتيجة.";
+          winnerBox.style.display = "block";
+          return;
+        }
+        const top = MEMBERS.filter((_, i) => counts[i] === max);
+        winnerBox.textContent = `🏆 الأكثر تصويتاً حتى الآن (${max}): ${top.join(" و ")}`;
+        winnerBox.style.display = "block";
+      });
+
+      document.getElementById("btnStartNextRound").addEventListener("click", () => {
+        startRound(roundNum + 1);
+        broadcastGameState();
+      });
+
+      document.getElementById("btnMute").addEventListener("click", (e) => {
+        if (!stream) return;
+        muted = !muted;
+        stream.getAudioTracks().forEach(t => { t.enabled = !muted; });
+        e.currentTarget.textContent = muted ? "🔊 فك الكتم" : "🔇 كتم صوتي";
+      });
+
+      btnNextQ.addEventListener("click", () => {
+        if (qIdx < ROUND_SIZE - 1) {
+          qIdx += 1;
+          votedForIndex = null;
+          renderQuestion();
+          renderVotes();
+        } else {
+          showRoundSummary();
+        }
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        startRound(roundNum);
+      });
+
+      document.getElementById("btnWinner").addEventListener("click", () => {
+        const max = Math.max(...counts);
+        if (max <= 0) {
+          winnerBox.textContent = "صوّتوا أولاً حتى تظهر النتيجة.";
+          winnerBox.style.display = "block";
+          return;
+        }
+        const top = MEMBERS.filter((_, i) => counts[i] === max);
+        winnerBox.textContent = `🏆 الأكثر تصويتاً حتى الآن (${max}): ${top.join(" و ")}`;
+        winnerBox.style.display = "block";
+      });
+
+      document.getElementById("btnStartNextRound").addEventListener("click", () => {
+        startRound(roundNum + 1);
+      });
+
+      const introOverlay = document.getElementById("introOverlay");
+      document.getElementById("btnEnterGame").addEventListener("click", () => {
+        if (introOverlay) introOverlay.style.display = "none";
+      });
+
+      startRound(1);
+    })();
+  </script>
+</body>
+</html>
